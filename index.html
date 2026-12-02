@@ -54,10 +54,11 @@ a.u{color:var(--accent);cursor:pointer}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ====== PASTE YOUR SUPABASE VALUES HERE (Project Settings > API) ======
-var SUPABASE_URL='YOUR_SUPABASE_URL', SUPABASE_KEY='YOUR_ANON_PUBLIC_KEY';
+var SUPABASE_URL='https://mbfgwparjemskoodthuj.supabase.co/rest/v1/', SUPABASE_KEY='sb_publishable_T8JsvV-aGNkGwzmz3LuTqQ_eKlQvTcI';
 // ======================================================================
 var app=document.getElementById('app'),nav=document.getElementById('nav');
-var sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+var sb;
+try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){app.textContent='';app.appendChild(h('div',{class:'card'},h('h2',{},'Setup problem'),h('p',{},'Could not start: '+((e&&e.message)||e)+'. Check that SUPABASE_URL (starts with https:// and ends with .supabase.co) and SUPABASE_KEY are pasted correctly at the top of index.html.')))}
 var uid=null,me=null,profs=[],follows=[],arts=[],view={name:'list'},feed='all',draft=null,authMode='login';
 
 function h(tag,a){var el=document.createElement(tag);a=a||{};
@@ -84,6 +85,8 @@ async function upload(file){var path=uid+'/'+Date.now()+'-'+safeName(file.name);
 
 async function load(){
  var r=await Promise.all([sb.from('profiles').select('*'),sb.from('follows').select('*'),sb.from('articles').select('*').order('created_at',{ascending:false})]);
+ var er=r[0].error||r[1].error||r[2].error;
+ if(er){app.textContent='';app.appendChild(h('div',{class:'card'},h('h2',{},'Database problem'),h('p',{},er.message+'. Check your key, and that you ran schema.sql in the Supabase SQL Editor.')));return}
  profs=r[0].data||[];follows=r[1].data||[];arts=r[2].data||[];me=P(uid)||null;render()}
 
 function render(){
@@ -247,7 +250,8 @@ function applyPrefs(){var r=document.documentElement.style;r.setProperty('--font
  document.getElementById('aa').addEventListener('click',function(){pf.hidden=!pf.hidden});
  applyPrefs()})();
 if(SUPABASE_URL.indexOf('YOUR_')===0){app.textContent='';app.appendChild(h('div',{class:'card center'},'Setup needed: open index.html and paste your Supabase URL and anon key at the top of the script.'))}
-else sb.auth.onAuthStateChange(function(ev,s){uid=s&&s.user?s.user.id:null;setTimeout(function(){if(uid)load();else{me=null;render()}},0)});
+else if(sb){sb.auth.onAuthStateChange(function(ev,s){uid=s&&s.user?s.user.id:null;setTimeout(function(){if(uid)load();else{me=null;render()}},0)});
+ setTimeout(function(){if(app.textContent==='Loading…'){uid=null;render()}},6000)}
 </script>
 </body>
 </html>
